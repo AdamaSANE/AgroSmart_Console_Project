@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgroSmart Console</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-gray-100 min-h-screen flex flex-col">
+    <nav class="bg-green-700 text-white p-4 shadow-md">
+      <div class="container mx-auto flex justify-between items-center">
+        <h1 class="text-xl font-bold">🌾 AgroSmart Console</h1>
+        <span class="text-sm bg-green-600 px-3 py-1 rounded-full"
+          >Portfolio AI Project</span
+        >
+      </div>
+    </nav>
+
+    <div
+      class="container mx-auto my-6 p-4 flex-1 grid grid-cols-1 lg:grid-cols-3 gap-6"
+    >
+      <div class="lg:col-span-2 space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div
+            class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-green-500"
+          >
+            <p class="text-gray-500 text-xs uppercase font-semibold">Ventes</p>
+            <p class="text-xl font-bold text-gray-800 mt-1">
+              {{ total_sales }} F CFA
+            </p>
+          </div>
+          <div
+            class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-red-500"
+          >
+            <p class="text-gray-500 text-xs uppercase font-semibold">
+              Dépenses
+            </p>
+            <p class="text-xl font-bold text-gray-800 mt-1">
+              {{ total_expenses }} F CFA
+            </p>
+          </div>
+          <div
+            class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-blue-500"
+          >
+            <p class="text-gray-500 text-xs uppercase font-semibold">Solde</p>
+            <p
+              class="text-xl font-bold {% if cash_flow < 0 %}text-red-600{% else %}text-green-600{% endif %} mt-1"
+            >
+              {{ cash_flow }} F CFA
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-gray-700 font-bold mb-3 border-b pb-2">
+            📦 Stocks disponibles
+          </h3>
+          <table class="w-full text-left text-sm text-gray-600">
+            <thead>
+              <tr class="bg-gray-50 text-gray-700 text-xs uppercase">
+                <th class="p-2">Produit</th>
+                <th class="p-2">Quantité</th>
+                <th class="p-2">Prix Vente (U)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y">
+              {% for product in products %}
+              <tr>
+                <td class="p-2 font-medium text-gray-900">
+                  {{ product.name }}
+                </td>
+                <td class="p-2">
+                  {{ product.quantity_in_stock }} {{ product.unit }}
+                </td>
+                <td class="p-2">{{ product.selling_price_unit }} F</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="3" class="p-2 text-center text-gray-400">
+                  Aucun produit.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div
+        class="bg-white rounded-lg shadow-md flex flex-col h-[550px] border border-gray-200"
+      >
+        <div class="bg-gray-800 text-white p-4 rounded-t-lg">
+          <h3 class="font-bold text-sm">🧠 AgroSmart Copilot</h3>
+          <p class="text-xs text-green-400">● Moteur IA Text-to-SQL actif</p>
+        </div>
+
+        <div
+          id="chat-box"
+          class="flex-1 p-4 overflow-y-auto space-y-3 bg-gray-50 text-xs"
+        >
+          <div
+            class="bg-emerald-100 text-emerald-900 p-3 rounded-lg max-w-[85%]"
+          >
+            Bonjour ! Posez-moi une question sur vos ventes ou vos stocks. (Ex:
+            "Calcule la valeur totale de mon stock")
+          </div>
+          {% for chat in chat_history %}
+          <div class="text-right">
+            <div
+              class="bg-blue-600 text-white p-2 rounded-lg inline-block text-left"
+            >
+              {{ chat.user_query }}
+            </div>
+          </div>
+          <div class="text-left">
+            <div
+              class="bg-white border p-2 rounded-lg inline-block text-left shadow-sm"
+            >
+              {{ chat.ai_response|linebreaksbr }}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="p-3 border-t bg-white flex gap-2">
+          <input
+            type="text"
+            id="user-input"
+            placeholder="Écrivez votre message..."
+            class="flex-1 border rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-green-600"
+            onkeypress="if (event.key === 'Enter') sendMessage();"
+          />
+          <button
+            onclick="sendMessage()"
+            id="send-btn"
+            class="bg-green-700 text-white px-4 py-2 rounded-lg text-xs font-medium"
+          >
+            Envoyer
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function escapeHtml(value) {
+        return value
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function sendMessage() {
+        const input = document.getElementById("user-input");
+        const box = document.getElementById("chat-box");
+        const btn = document.getElementById("send-btn");
+        const msg = input.value.trim();
+        if (!msg) return;
+
+        box.insertAdjacentHTML(
+          "beforeend",
+          `<div class="text-right"><div class="bg-blue-600 text-white p-2 rounded-lg inline-block">${escapeHtml(msg)}</div></div>`,
+        );
+        input.value = "";
+        box.scrollTop = box.scrollHeight;
+
+        btn.disabled = true;
+        btn.innerText = "...";
+        const loadId = "load-" + Date.now();
+        box.insertAdjacentHTML(
+          "beforeend",
+          `<div id="${loadId}" class="text-left"><div class="bg-gray-200 p-2 rounded-lg inline-block animate-pulse text-gray-500">Analyse SQL en cours...</div></div>`,
+        );
+
+        function getCookie(name) {
+          let value = null;
+          if (document.cookie && document.cookie !== "") {
+            document.cookie.split(";").forEach((cookie) => {
+              const part = cookie.trim();
+              if (part.substring(0, name.length + 1) === name + "=") {
+                value = decodeURIComponent(part.substring(name.length + 1));
+              }
+            });
+          }
+          return value;
+        }
+
+        fetch("/api/chat/", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken"),
+          },
+          body: JSON.stringify({ message: msg }),
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            document.getElementById(loadId).remove();
+            box.insertAdjacentHTML(
+              "beforeend",
+              `<div class="text-left"><div class="bg-white border p-2 rounded-lg inline-block shadow-sm">${escapeHtml(data.response).replace(/\n/g, "<br>")}</div></div>`,
+            );
+            box.scrollTop = box.scrollHeight;
+          })
+          .catch(() => {
+            document.getElementById(loadId).remove();
+            box.insertAdjacentHTML(
+              "beforeend",
+              `<div class="text-left"><div class="bg-red-100 text-red-800 p-2 rounded-lg inline-block">Erreur serveur.</div></div>`,
+            );
+          })
+          .finally(() => {
+            btn.disabled = false;
+            btn.innerText = "Envoyer";
+          });
+      }
+    </script>
+  </body>
+</html>
